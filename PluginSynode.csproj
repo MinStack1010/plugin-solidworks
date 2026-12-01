@@ -87,6 +87,9 @@
       <HintPath>packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll</HintPath>
     </Reference>
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -96,6 +99,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Commands\ExportGlbCommand.cs" />
+    <Compile Include="Commands\Logger.cs" />
+    <Compile Include="Commands\ProgressForm.cs" />
+    <Compile Include="Commands\SynodeProgressBar.cs" />
+    <Compile Include="Commands\SynodeCommands.cs" />
+    <Compile Include="Commands\UploadSettingsForm.cs" />
     <Compile Include="Export\CoordinateConverter.cs" />
     <Compile Include="Export\ExportOptions.cs" />
     <Compile Include="Export\ExtractedMaterial.cs" />
@@ -106,6 +114,12 @@
     <Compile Include="Export\GltfSceneWriter.cs" />
     <Compile Include="Export\SolidWorksGeometryExtractor.cs" />
     <Compile Include="SwAddin.cs" />
+    <Compile Include="Synode\OAuthLogin.cs" />
+    <Compile Include="Synode\SynodeClient.cs" />
+    <Compile Include="Synode\SynodeErrors.cs" />
+    <Compile Include="Synode\SynodeHttp.cs" />
+    <Compile Include="Synode\SynodeSettings.cs" />
+    <Compile Include="Synode\TokenStore.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

@@ -146,15 +146,20 @@ namespace PluginSynode.Export
             return value;
         }
 
-        private ExtractedMaterial ConvertDspbrMaterial(DSPBRMaterial dspbr, string name)
+        private ExtractedMaterial ConvertDspbrMaterial(object dspbr, string name)
         {
             if (dspbr == null)
             {
                 return null;
             }
 
-            Vector4 baseColour = ConvertPackedColour(Convert.ToInt32(dspbr.Albedo));
-            float transparency = Clamp((float)dspbr.Transparency);
+            // DSPBR was added in newer SolidWorks interop versions. Read it late-bound
+            // so the add-in still builds against older installed interop assemblies.
+            Type materialType = dspbr.GetType();
+            Func<string, object> value = key => materialType.InvokeMember(key,
+                System.Reflection.BindingFlags.GetProperty, null, dspbr, null);
+            Vector4 baseColour = ConvertPackedColour(Convert.ToInt32(value("Albedo")));
+            float transparency = Clamp(Convert.ToSingle(value("Transparency")));
             ExtractedMaterial.AlphaType alpha = ExtractedMaterial.AlphaType.Opaque;
 
             if (transparency != 0)
@@ -167,8 +172,8 @@ namespace PluginSynode.Export
             {
                 Name = name + "_Material",
                 BaseColour = baseColour,
-                Metallic = Clamp((float)dspbr.Metallic),
-                Roughness = Clamp((float)dspbr.Roughness),
+                Metallic = Clamp(Convert.ToSingle(value("Metallic"))),
+                Roughness = Clamp(Convert.ToSingle(value("Roughness"))),
                 Alpha = alpha
             };
         }
@@ -412,18 +417,34 @@ namespace PluginSynode.Export
 
             try
             {
-                if (!renderMaterial.HasDSPBRProperties)
+                Type renderType = renderMaterial.GetType();
+                if (!Convert.ToBoolean(renderType.InvokeMember("HasDSPBRProperties",
+                    System.Reflection.BindingFlags.GetProperty, null, renderMaterial, null)))
                 {
                     return null;
                 }
 
-                DSPBRMaterial dspbr = renderMaterial.GetDSPBRMaterial();
+                object dspbr = renderType.InvokeMember("GetDSPBRMaterial",
+                    System.Reflection.BindingFlags.InvokeMethod, null, renderMaterial, null);
                 return ConvertDspbrMaterial(dspbr, name);
             }
             catch (Exception)
             {
                 // Appearances without readable DSPBR data fall back to the next material source.
                 return null;
+            }
+        }
+
+        private static bool HasDspbrProperties(RenderMaterial material)
+        {
+            try
+            {
+                return Convert.ToBoolean(material.GetType().InvokeMember("HasDSPBRProperties",
+                    System.Reflection.BindingFlags.GetProperty, null, material, null));
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 
@@ -531,7 +552,7 @@ namespace PluginSynode.Export
             {
                 RenderMaterial material = obj as RenderMaterial;
 
-                if (material == null || !material.HasDSPBRProperties)
+                if (material == null || !HasDspbrProperties(material))
                 {
                     continue;
                 }
@@ -581,7 +602,7 @@ namespace PluginSynode.Export
             {
                 RenderMaterial material = obj as RenderMaterial;
 
-                if (material == null || !material.HasDSPBRProperties)
+                if (material == null || !HasDspbrProperties(material))
                 {
                     continue;
                 }
