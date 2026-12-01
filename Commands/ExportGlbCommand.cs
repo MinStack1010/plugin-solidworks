@@ -32,45 +32,19 @@ namespace PluginSynode
                     // 0.0254 = inches to meters
                     // 0.3048 = feet to meters
 
-                    UnitScale = 1f,
-                    UploadUrl = "", // Change it to where you want to send the GLB file
-                    ApiKey = "API_KEY_DEV"
+                    UnitScale = 1f
                 };
 
                 var extractor = new SolidWorksGeometryExtractor(swApp);
                 ExtractedScene solidWorksScene = extractor.ExtractActiveDocument();
                 ExtractedScene gltfScene = CoordinateConverter.ConvertSolidWorksSceneToGltf(solidWorksScene, options);
 
-                if (outputPath == null)
-                {
-                    string tempPath = Path.Combine(Path.GetTempPath(), $"solidworks-export-{Guid.NewGuid()}.glb");
-
-                    GltfSceneWriter.WriteGlb(gltfScene, tempPath);
-
-                    GlbUploader.UploadGlb(
-                        tempPath,
-                        options.UploadUrl,
-                        options.ApiKey
-                    );
-
-                    File.Delete(tempPath);
-
-                    swApp.SendMsgToUser2(
-                        "GLB uploaded successfully.",
-                        (int)swMessageBoxIcon_e.swMbInformation,
-                        (int)swMessageBoxBtn_e.swMbOk
-                    );
-                }
-                else
-                {
-                    GltfSceneWriter.WriteGlb(gltfScene, outputPath);
-
-                    swApp.SendMsgToUser2(
-                        $"GLB exported successfully:\n{outputPath}",
-                        (int)swMessageBoxIcon_e.swMbInformation,
-                        (int)swMessageBoxBtn_e.swMbOk
-                    );
-                }
+                GltfSceneWriter.WriteGlb(gltfScene, outputPath);
+                swApp.SendMsgToUser2(
+                    $"GLB exported successfully:\n{outputPath}",
+                    (int)swMessageBoxIcon_e.swMbInformation,
+                    (int)swMessageBoxBtn_e.swMbOk
+                );
             }
             catch (Exception ex)
             {
