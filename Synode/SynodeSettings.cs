@@ -15,7 +15,7 @@ namespace PluginSynode.Synode
     public sealed class SynodeSettings
     {
         public const string FileName = "settings.json";
-        public const string DefaultWebUrl = "http://localhost:3000";
+        public const string DefaultWebUrl = "https://synode-ai-test-dot-synode-rc.nn.r.appspot.com";
         public const string DefaultClientId = "synode-solidworks";
         public const string DefaultLocale = "en";
 

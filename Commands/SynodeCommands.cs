@@ -58,6 +58,7 @@ namespace PluginSynode
                     (progress, cancel) => client.CheckServer(cancel));
                 using (OAuthLogin flow = client.StartLogin())
                 {
+                    Logger.Info("Synode login authorize URL: " + flow.AuthorizeUrl);
                     Process.Start(new ProcessStartInfo(flow.AuthorizeUrl) { UseShellExecute = true });
                     ProgressForm.Run(null, "Signing in to Synode", "Complete sign in in your browser...",
                         (progress, cancel) => client.CompleteLogin(flow, cancel));
