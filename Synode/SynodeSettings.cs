@@ -15,7 +15,7 @@ namespace PluginSynode.Synode
     public sealed class SynodeSettings
     {
         public const string FileName = "settings.json";
-        public const string DefaultWebUrl = "https://synode-ai-test-dot-synode-rc.nn.r.appspot.com";
+        public const string DefaultWebUrl = "https://synode-plugin-test-dot-synode-rc.nn.r.appspot.com";
         public const string DefaultClientId = "synode-solidworks";
         public const string DefaultLocale = "en";
 
@@ -30,6 +30,7 @@ namespace PluginSynode.Synode
             Locale = DefaultLocale;
             AuthTimeoutSeconds = 300;
             UploadTimeoutSeconds = 120;
+            UploadThumbnail = false;
         }
 
         /// <summary>Base address of Synode Projects, without a trailing slash.</summary>
@@ -42,6 +43,12 @@ namespace PluginSynode.Synode
         public double AuthTimeoutSeconds { get; private set; }
 
         public double UploadTimeoutSeconds { get; private set; }
+
+        /// <summary>
+        /// Capture the viewport and send it with PUT /plugin-api/assets/{id}/thumbnail after the GLB upload.
+        /// Off by default (like the Fusion add-in): Synode Projects generates the thumbnail when the asset is first opened.
+        /// </summary>
+        public bool UploadThumbnail { get; private set; }
 
         /// <summary>File the settings were read from (null = defaults).</summary>
         public string SourcePath { get; private set; }
@@ -140,6 +147,7 @@ namespace PluginSynode.Synode
                 "a two-letter language code of Synode Projects (en, fr, nl, de, es, se, fi, it)");
             settings.AuthTimeoutSeconds = Number(data, "auth_timeout_seconds", settings.AuthTimeoutSeconds);
             settings.UploadTimeoutSeconds = Number(data, "upload_timeout_seconds", settings.UploadTimeoutSeconds);
+            settings.UploadThumbnail = Flag(data, "upload_thumbnail", settings.UploadThumbnail);
             return settings;
         }
 
@@ -171,6 +179,20 @@ namespace PluginSynode.Synode
                 throw new SynodeException("settings.json: '" + key + "' must be " + description + ".");
             }
             return value;
+        }
+
+        private static bool Flag(IDictionary<string, object> data, string key, bool fallback)
+        {
+            object value;
+            if (!data.TryGetValue(key, out value))
+            {
+                return fallback;
+            }
+            if (!(value is bool))
+            {
+                throw new SynodeException("settings.json: '" + key + "' must be true or false.");
+            }
+            return (bool)value;
         }
 
         private static double Number(IDictionary<string, object> data, string key, double fallback)

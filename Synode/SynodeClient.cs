@@ -522,7 +522,16 @@ namespace PluginSynode.Synode
                 Request("PUT", string.Format(CultureInfo.InvariantCulture, ThumbnailPathFormat, assetId),
                     null, png, null, Settings.UploadTimeoutSeconds, cancel);
             }
-            catch (SynodeHttpException ex) { throw Translate(ex); }
+            catch (SynodeHttpException ex)
+            {
+                if (ex.Status == 404 || ex.Status == 405 || ex.Code == "not_found")
+                {
+                    throw new SynodeException("The Synode server at " + WebUrl + " does not support thumbnail upload "
+                        + "(PUT /plugin-api/assets/{assetId}/thumbnail): " + ex.Description
+                        + "\nDeploy a Synode Projects version with this route, or regenerate the thumbnail in the Asset Library.");
+                }
+                throw Translate(ex);
+            }
         }
 
         /// <summary>Address of a Synode Projects page. Only app paths are accepted: no URL of a response is opened as is.</summary>
