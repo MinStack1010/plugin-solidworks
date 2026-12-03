@@ -58,7 +58,6 @@ namespace PluginSynode
                     (progress, cancel) => client.CheckServer(cancel));
                 using (OAuthLogin flow = client.StartLogin())
                 {
-                    Logger.Info("Synode login authorize URL: " + flow.AuthorizeUrl);
                     Process.Start(new ProcessStartInfo(flow.AuthorizeUrl) { UseShellExecute = true });
                     ProgressForm.Run(null, "Signing in to Synode", "Complete sign in in your browser...",
                         (progress, cancel) => client.CompleteLogin(flow, cancel));
@@ -107,23 +106,23 @@ namespace PluginSynode
                         (progress, cancel) => client.Me(cancel));
                     tempPath = Path.Combine(Path.GetTempPath(), "synode-solidworks-" + Guid.NewGuid().ToString("N") + ".glb");
                     string path = tempPath;
-                    // Like the Fusion add-in, only the GLB is uploaded by default: Synode Projects generates the
-                    // thumbnail when the asset is first opened (EditAssetDialog.onModelLoaded). The viewport
-                    // capture + PUT /plugin-api/assets/{id}/thumbnail path is kept behind "upload_thumbnail".
-                    bool uploadThumbnail = client.Settings.UploadThumbnail;
-                    if (uploadThumbnail)
-                        thumbnailPath = Path.ChangeExtension(path, ".png");
+                    thumbnailPath = Path.ChangeExtension(path, ".png");
                     string pngPath = thumbnailPath;
                     SynodeUploadResult result = ProgressForm.RunStaged(null,
                         "Uploading 3D Model to Synode", "Preparing model...", "Upload completed successfully.",
                         (progress, cancel) =>
                         {
                             cancel.ThrowIfCancellationRequested();
-                            if (uploadThumbnail)
+                            progress(-1, "Generating thumbnail...");
+                            string bmpPath = Path.ChangeExtension(path, ".bmp");
+                            try
                             {
-                                progress(-1, "Generating thumbnail...");
-                                CaptureThumbnail(model, pngPath);
+                                if (!model.SaveBMP(bmpPath, 512, 512))
+                                    throw new SynodeException("SolidWorks could not capture a model thumbnail. Check the active viewport and try again.");
+                                using (var bitmap = new Bitmap(bmpPath))
+                                    bitmap.Save(pngPath, ImageFormat.Png);
                             }
+                            finally { if (File.Exists(bmpPath)) File.Delete(bmpPath); }
                             progress(-1, "Exporting 3D model...");
                             var scene = new SolidWorksGeometryExtractor(_app).ExtractActiveDocument();
                             var gltf = CoordinateConverter.ConvertSolidWorksSceneToGltf(scene,
@@ -136,15 +135,12 @@ namespace PluginSynode
                         (progress, cancel) =>
                         {
                             var uploaded = client.UploadGlb(path, assetName, progress, cancel);
-                            if (uploadThumbnail)
+                            progress(-1, "Generating thumbnail...");
+                            try { client.UploadThumbnail(uploaded.AssetId, pngPath, cancel); }
+                            catch (Exception ex) when (!(ex is OperationCanceledException))
                             {
-                                progress(-1, "Uploading thumbnail...");
-                                try { client.UploadThumbnail(uploaded.AssetId, pngPath, cancel); }
-                                catch (Exception ex) when (!(ex is OperationCanceledException))
-                                {
-                                    // Best effort: the asset exists and Synode regenerates the thumbnail on first open.
-                                    Logger.Warn("Synode thumbnail upload failed: " + ex.GetType().Name + ": " + ex.Message);
-                                }
+                                throw new SynodeException("Asset '" + uploaded.Name + "' was created, but its thumbnail could not be saved. " +
+                                    "Open the asset in Synode Asset Library to regenerate the thumbnail. " + ex.Message, ex);
                             }
                             return uploaded;
                         });
@@ -183,20 +179,6 @@ namespace PluginSynode
                 }
                 _busy = false;
             }
-        }
-
-        /// <summary>Captures the active SolidWorks viewport as a 512x512 PNG (only used when "upload_thumbnail" is on).</summary>
-        private static void CaptureThumbnail(ModelDoc2 model, string pngPath)
-        {
-            string bmpPath = Path.ChangeExtension(pngPath, ".bmp");
-            try
-            {
-                if (!model.SaveBMP(bmpPath, 512, 512))
-                    throw new SynodeException("SolidWorks could not capture a model thumbnail. Check the active viewport and try again.");
-                using (var bitmap = new Bitmap(bmpPath))
-                    bitmap.Save(pngPath, ImageFormat.Png);
-            }
-            finally { if (File.Exists(bmpPath)) File.Delete(bmpPath); }
         }
 
         private static void ShowError(string action, Exception ex)
